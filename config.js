@@ -9,11 +9,10 @@ window.PROPOSAL_CONFIG = {
   badgeText: "Made with love, just for Viktorie",
 
   music: {
-    pillLabel: "NEW DROP",
-    title: "NEW DROP — Don Toliver",
-    youtubeVideoId: "N1cL8kc-YQg",
+    pillLabel: "On",
+    localSrc: "assets/music.mp3",
+    volume: 0.32,
     startSeconds: 0,
-    localSrc: "",
     autoStartOnBegin: true,
   },
 

@@ -1,21 +1,19 @@
 /**
  * Background music controller for Viktorie's Proposal Website.
- * Plays Don Toliver — NEW DROP via the official YouTube IFrame Player API
- * (or an optional local MP3 configured in `config.js`), with automatic
- * fallback to a gentle Web Audio melody if offline or blocked.
+ * Plays the configured audio track (`assets/new-drop.mp3`), with automatic
+ * fallback to a gentle Web Audio melody if the audio file is missing.
  */
 window.PROPOSAL_AUDIO = (() => {
   const musicCfg = (window.PROPOSAL_CONFIG && window.PROPOSAL_CONFIG.music) || {};
-  const videoId = musicCfg.youtubeVideoId || "N1cL8kc-YQg";
+  const localSrc = musicCfg.localSrc || "assets/music.mp3";
   const startSeconds = Number(musicCfg.startSeconds) || 0;
-  const localSrc = musicCfg.localSrc || "";
+  const targetVolume = typeof musicCfg.volume === "number"
+    ? Math.max(0, Math.min(1, musicCfg.volume))
+    : 0.32;
 
+  const audioEl = document.getElementById("bgMusic");
   let isPlaying = false;
-  let ytPlayer = null;
-  let ytReady = false;
-  let ytFailed = false;
-  let pendingPlay = false;
-  let localAudio = null;
+  let useFallback = false;
   let changeListener = null;
 
   // Fallback Web Audio synth state
@@ -69,119 +67,64 @@ window.PROPOSAL_AUDIO = (() => {
   }
 
   function tickFallback() {
-    if (!isPlaying || !ytFailed) return;
+    if (!isPlaying || !useFallback) return;
     playNote(fallbackMelody[stepIndex % fallbackMelody.length], 0.9, 0.12);
     stepIndex += 1;
     loopTimer = window.setTimeout(tickFallback, 460);
   }
 
-  function startFallback() {
-    ytFailed = true;
+  function activateFallback() {
+    useFallback = true;
     ensureContext();
     window.clearTimeout(loopTimer);
     if (isPlaying) tickFallback();
   }
 
-  function initLocalAudio() {
-    localAudio = new Audio(localSrc);
-    localAudio.loop = true;
-    localAudio.volume = 0.75;
-    if (startSeconds > 0) {
-      localAudio.addEventListener("loadedmetadata", () => {
-        localAudio.currentTime = startSeconds;
-      }, { once: true });
-    }
-    localAudio.addEventListener("error", () => {
-      startFallback();
-    });
-  }
-
-  function initYouTubePlayer() {
-    if (localSrc || !videoId) return;
-
-    const mountPlayer = () => {
-      if (ytPlayer || !window.YT || !window.YT.Player) return;
-      const playerVars = {
-        autoplay: 0,
-        controls: 0,
-        disablekb: 1,
-        fs: 0,
-        modestbranding: 1,
-        playsinline: 1,
-        rel: 0,
-        start: startSeconds,
-      };
-      if (window.location.protocol.startsWith("http")) {
-        playerVars.origin = window.location.origin;
+  if (audioEl && localSrc) {
+    audioEl.src = localSrc;
+    audioEl.loop = true;
+    audioEl.volume = targetVolume;
+    audioEl.dataset.state = "idle";
+    audioEl.dataset.volume = String(targetVolume);
+    audioEl.addEventListener("loadedmetadata", () => {
+      if (startSeconds > 0) {
+        audioEl.currentTime = startSeconds;
       }
-
-      ytPlayer = new window.YT.Player("ytMusicPlayer", {
-        width: "200",
-        height: "200",
-        videoId,
-        playerVars,
-        events: {
-          onReady: () => {
-            ytReady = true;
-            if (pendingPlay && isPlaying) {
-              pendingPlay = false;
-              ytPlayer.unMute();
-              ytPlayer.setVolume(80);
-              ytPlayer.playVideo();
-            }
-          },
-          onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.ENDED && isPlaying) {
-              ytPlayer.seekTo(startSeconds, true);
-              ytPlayer.playVideo();
-            }
-          },
-          onError: () => {
-            startFallback();
-          },
-        },
-      });
-    };
-
-    if (window.YT && window.YT.Player) {
-      mountPlayer();
-      return;
-    }
-
-    const prevReady = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (typeof prevReady === "function") prevReady();
-      mountPlayer();
-    };
-
-    const existingScript = document.querySelector('script[src*="youtube.com/iframe_api"]');
-    if (!existingScript) {
-      const tag = document.createElement("script");
-      tag.src = "https://www.youtube.com/iframe_api";
-      tag.async = true;
-      tag.onerror = () => startFallback();
-      document.head.appendChild(tag);
-    }
+      audioEl.dataset.duration = String(Math.round(audioEl.duration || 0));
+    }, { once: true });
+    audioEl.addEventListener("play", () => {
+      audioEl.dataset.state = "playing";
+    });
+    audioEl.addEventListener("pause", () => {
+      audioEl.dataset.state = "paused";
+    });
+    audioEl.addEventListener("timeupdate", () => {
+      audioEl.dataset.time = audioEl.currentTime.toFixed(1);
+    });
+    audioEl.addEventListener("error", () => {
+      audioEl.dataset.state = "error";
+      activateFallback();
+    });
+  } else {
+    useFallback = true;
   }
 
   function start() {
     if (isPlaying) return true;
     isPlaying = true;
 
-    if (localSrc) {
-      if (!localAudio) initLocalAudio();
-      localAudio.play().catch(() => startFallback());
-    } else if (!ytFailed) {
-      if (ytReady && ytPlayer) {
-        ytPlayer.unMute();
-        ytPlayer.setVolume(80);
-        ytPlayer.playVideo();
-      } else {
-        pendingPlay = true;
-        initYouTubePlayer();
+    if (!useFallback && audioEl) {
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err) => {
+          // Only fall back on real media decode/load errors, not transient pause race
+          if (err && err.name !== "AbortError" && audioEl.error) {
+            activateFallback();
+          }
+        });
       }
     } else {
-      startFallback();
+      activateFallback();
     }
 
     notifyChange();
@@ -191,16 +134,10 @@ window.PROPOSAL_AUDIO = (() => {
   function stop() {
     if (!isPlaying) return false;
     isPlaying = false;
-    pendingPlay = false;
     window.clearTimeout(loopTimer);
-
-    if (localAudio) {
-      localAudio.pause();
+    if (audioEl) {
+      audioEl.pause();
     }
-    if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") {
-      ytPlayer.pauseVideo();
-    }
-
     notifyChange();
     return false;
   }
@@ -210,23 +147,16 @@ window.PROPOSAL_AUDIO = (() => {
   }
 
   function playChime() {
-    if (!isPlaying || !ytFailed) return;
+    if (!isPlaying || !useFallback) return;
     playNote(523.25, 0.35, 0.1);
     window.setTimeout(() => playNote(659.25, 0.45, 0.1), 90);
   }
 
   function playCelebration() {
-    if (!isPlaying || !ytFailed) return;
+    if (!isPlaying || !useFallback) return;
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       window.setTimeout(() => playNote(freq, 0.8, 0.12), idx * 110);
     });
-  }
-
-  // Preload YouTube API in background so playback starts immediately on click
-  if (localSrc) {
-    initLocalAudio();
-  } else {
-    initYouTubePlayer();
   }
 
   return {

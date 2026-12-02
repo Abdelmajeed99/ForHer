@@ -10,7 +10,7 @@ A dark romantic, interactive proposal website built specially for **Viktorie**, 
 - **Step 5 — Interactive Envelope Reveal:** Tap the glowing card to open the heart-sealed envelope.
 - **Step 6 — Scrollable Love Letter:** Frosted glassmorphic letter card with corner flourishes, personalized letter for Viktorie, and `"Little things I adore about you"`.
 - **Step 7 — Finale Celebration:** Rose/magenta/gold confetti & heart fireworks, pulsing glowing heart, `"Viktorie said YES"` keepsake badge, interactive `"Send a Kiss 💋"` fireworks button, and `"Replay All ♥"`.
-- **Background Music (`NEW DROP — Don Toliver`):** Plays via the official YouTube IFrame Player API (`N1cL8kc-YQg`) starting on `"Tap to Begin"` with a top-left `NEW DROP` / `Off` toggle, plus optional `localSrc` MP3 support and an offline synth fallback.
+- **Top-Left Music Toggle:** Plays `assets/music.mp3` starting on `"Tap to Begin"` with a clean `On` / `Off` toggle (volume configurable in `config.js`, with an offline synth fallback).
 
 ## Customize
 Edit `config.js` to adjust any text, letter paragraphs, reasons, or set `imageUrl` on any carousel slide to display your own photos.
