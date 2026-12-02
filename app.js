@@ -193,7 +193,11 @@
       </section>
     `;
     document.getElementById("beginBtn").addEventListener("click", () => {
-      audio.playChime();
+      if (cfg.music && cfg.music.autoStartOnBegin && !audio.getIsPlaying()) {
+        audio.start();
+      } else {
+        audio.playChime();
+      }
       goToStep(1);
     });
   }
@@ -506,12 +510,18 @@
   }
 
   // ---------- Global Event Bindings ----------
-  musicToggle.addEventListener("click", () => {
-    const playing = audio.toggle();
+  function syncMusicPill(playing) {
+    const label = (cfg.music && cfg.music.pillLabel) || "On";
     musicToggle.setAttribute("aria-pressed", String(playing));
     musicToggle.classList.toggle("is-playing", playing);
     musicStatusIcon.textContent = playing ? "🔊" : "🔇";
-    musicLabel.textContent = playing ? "On" : "Off";
+    musicLabel.textContent = playing ? label : "Off";
+  }
+
+  audio.onChange(syncMusicPill);
+
+  musicToggle.addEventListener("click", () => {
+    audio.toggle();
   });
 
   backBtn.addEventListener("click", () => {

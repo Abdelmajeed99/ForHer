@@ -8,6 +8,15 @@ window.PROPOSAL_CONFIG = {
   yourName: "Yours Forever",
   badgeText: "Made with love, just for Viktorie",
 
+  music: {
+    pillLabel: "NEW DROP",
+    title: "NEW DROP — Don Toliver",
+    youtubeVideoId: "N1cL8kc-YQg",
+    startSeconds: 0,
+    localSrc: "",
+    autoStartOnBegin: true,
+  },
+
   landing: {
     heading: "Viktorie, I have something special to tell you...",
     subtitle: "Something straight from my heart ✨",

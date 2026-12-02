@@ -18,6 +18,15 @@
   <!-- Celebration confetti & fireworks layer -->
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
+  <!-- Hidden YouTube audio host (200x200 in-viewport corner to prevent browser throttling) -->
+  <div
+    id="ytMusicHost"
+    aria-hidden="true"
+    style="position:fixed;right:8px;bottom:8px;width:200px;height:200px;opacity:0.001;pointer-events:none;overflow:hidden;z-index:-1;"
+  >
+    <div id="ytMusicPlayer"></div>
+  </div>
+
   <!-- Persistent top navigation bar -->
   <header class="top-bar">
     <button
@@ -25,7 +34,7 @@
       class="glass-pill music-pill"
       type="button"
       aria-pressed="false"
-      title="Toggle romantic melody"
+      title="Toggle NEW DROP — Don Toliver"
     >
       <span class="music-icon" aria-hidden="true">🎵</span>
       <span id="musicStatusIcon" aria-hidden="true">🔇</span>
